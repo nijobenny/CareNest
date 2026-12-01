@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [ master, main ]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      # Health rules, booking slots, dose schedules, Indian rupee formatting…
+      - name: Unit tests
+        run: ./gradlew :shared:testAndroidHostTest --stacktrace
+
+      # No google-services.json in CI, so this builds the offline-demo flavour of the app.
+      - name: Build Android debug APK
+        run: ./gradlew :androidApp:assembleDebug --stacktrace
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: carenest-debug-apk
+          path: androidApp/build/outputs/apk/debug/*.apk

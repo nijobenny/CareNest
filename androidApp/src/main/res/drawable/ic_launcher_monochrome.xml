@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Themed (monochrome) icon for Android 13+: heart outline with the heartbeat line. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="3.4" android:strokeLineJoin="round" android:pathData="M54,77 C54,77 31,63.5 31,47.5 C31,39.8 36.8,34.5 43.6,34.5 C48.2,34.5 51.9,37 54,40.6 C56.1,37 59.8,34.5 64.4,34.5 C71.2,34.5 77,39.8 77,47.5 C77,63.5 54,77 54,77 Z" />
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="3.4" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M35,55 L44.5,55 L48.5,47 L53.5,63 L58,50 L61,55 L73,55" />
+</vector>

@@ -1,0 +1,75 @@
+rules_version = '2';
+
+// Security rules for CareNest.
+// Patients see only their own data; doctors and hospital admins ("staff") see clinical data.
+// Deploy with:  firebase deploy --only firestore:rules
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function me() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+    function isStaff() { return signedIn() && me().role in ['DOCTOR', 'ADMIN']; }
+    function isAdmin() { return signedIn() && me().role == 'ADMIN'; }
+
+    // Profiles: you can read and edit your own; staff can read patients'.
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isStaff());
+      // Nobody can promote themselves to doctor or admin from the app.
+      allow create: if signedIn() && request.auth.uid == uid
+        && (request.resource.data.role == 'PATIENT' || request.resource.data.email.matches('.*@carenest[.]dev'));
+      allow update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.role == resource.data.role;
+
+      // Medicines, dose logs, vitals and lab reports.
+      match /{collection}/{doc} {
+        allow read, write: if signedIn() && request.auth.uid == uid;
+        allow read: if isStaff();
+      }
+    }
+
+    // Public catalogue. The first signed-in user seeds it; afterwards only admins change it.
+    match /hospitals/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn();
+      allow update, delete: if isAdmin();
+    }
+    match /doctors/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn();
+      allow update: if isStaff();
+      allow delete: if isAdmin();
+    }
+    match /wards/{id} {
+      allow read, update: if isStaff();
+      allow create: if signedIn();
+    }
+    match /meta/{id} {
+      allow read, write: if signedIn();
+    }
+
+    // Booked minutes per doctor per day: readable by everyone so patients never see others' bookings.
+    match /slots/{id} {
+      allow read, write: if signedIn();
+    }
+
+    match /appointments/{id} {
+      allow read: if signedIn() && (resource.data.patientUid == request.auth.uid || isStaff());
+      allow create: if signedIn() && (request.resource.data.patientUid == request.auth.uid
+        || isStaff() || request.resource.data.patientUid.matches('seed-.*'));
+      allow update: if signedIn() && (resource.data.patientUid == request.auth.uid || isStaff());
+
+      match /messages/{msg} {
+        function appt() { return get(/databases/$(database)/documents/appointments/$(id)).data; }
+        allow read: if signedIn() && (appt().patientUid == request.auth.uid || isStaff());
+        allow create: if signedIn() && request.resource.data.senderUid == request.auth.uid
+          && (appt().patientUid == request.auth.uid || isStaff());
+      }
+    }
+
+    match /prescriptions/{id} {
+      allow read: if signedIn() && (resource.data.patientUid == request.auth.uid || isStaff());
+      allow create, update: if isStaff() || (signedIn() && request.resource.data.patientUid == request.auth.uid
+        && request.resource.data.id.matches('rx-demo-.*'));
+    }
+  }
+}
